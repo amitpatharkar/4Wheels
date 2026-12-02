@@ -333,12 +333,18 @@ export class VehicleSim
             const fade = Math.min(1, (vF - 3) / 6)
             const limited = input.steer * (input.steer > 0 ? maxRight : maxLeft)
             steerTarget += (limited - steerTarget) * fade
-            // Self-aligning torque: with a light grip on the wheel the front tyres
-            // naturally point where the front axle is travelling (zero slip angle).
-            const vFront = _v1.copy(angVel).cross(_v2.copy(fwd).multiplyScalar(this.a)).add(vel)
-            const align = Math.atan2(vFront.dot(right), Math.abs(vFront.dot(fwd)))
-            const free = 1 - Math.min(1, Math.abs(input.steer) * 1.6)
-            steerTarget += free * this.assists.steerAssist * Math.max(-lock * 1.4, Math.min(lock * 1.4, align))
+            // Slide catch: only in a genuine slide (body slip beyond ~7°) do the released front
+            // wheels follow the front axle's direction of travel, like a driver letting the
+            // wheel self-align into counter-steer. In normal driving the wheel returns to
+            // centre, so the tyres pull the car straight instead of letting it float.
+            const slide = Math.max(0, Math.min(1, (Math.abs(beta) - 0.12) / 0.15))
+            if(slide > 0)
+            {
+                const vFront = _v1.copy(angVel).cross(_v2.copy(fwd).multiplyScalar(this.a)).add(vel)
+                const align = Math.atan2(vFront.dot(right), Math.abs(vFront.dot(fwd)))
+                const free = 1 - Math.min(1, Math.abs(input.steer) * 1.6)
+                steerTarget += free * slide * this.assists.steerAssist * Math.max(-lock * 1.4, Math.min(lock * 1.4, align))
+            }
         }
         this.steerAngle += (steerTarget - this.steerAngle) * Math.min(1, dt * 14)
         const delta = this.steerAngle

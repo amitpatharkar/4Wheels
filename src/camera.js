@@ -73,12 +73,13 @@ export class CameraRig
             const az = Math.PI * 0.25 + this.orbit
             const el = 0.74
             const dist = (21 + Math.min(14, speed * 0.16)) * this.zoom
-            const lead = new THREE.Vector3(vel.x, 0, vel.z).multiplyScalar(0.28)
-            if(lead.length() > 9) lead.setLength(9)
-            _target.copy(pos).add(lead)
-            this.look.lerp(_target, 1 - Math.exp(- dt * 4))
-            _desired.copy(this.look).add(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist))
-            this.position.lerp(_desired, 1 - Math.exp(- dt * 6))
+            // Small, smoothed look-ahead; the camera itself is rigidly attached to that point,
+            // so the car never appears to float or slide against the view.
+            const lead = new THREE.Vector3(vel.x, 0, vel.z).multiplyScalar(0.12)
+            if(lead.length() > 4) lead.setLength(4)
+            this.lead = (this.lead || new THREE.Vector3()).lerp(lead, 1 - Math.exp(- dt * 3))
+            this.look.copy(pos).add(this.lead)
+            this.position.copy(this.look).add(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(this.dist = (this.dist || dist) + (dist - (this.dist || dist)) * (1 - Math.exp(- dt * 2))))
             cam.fov += (38 - cam.fov) * (1 - Math.exp(- dt * 3))
         }
         else if(this.mode === 'chase')

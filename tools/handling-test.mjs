@@ -11,6 +11,7 @@ function setup(spec)
     const g = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
     world.createCollider(RAPIER.ColliderDesc.cuboid(3000, 1, 3000).setTranslation(0, -1, 0).setCollisionGroups(groups(GROUP_GROUND, 0xffff)), g)
     const car = new VehicleSim(RAPIER, world, spec, { gripMul: 1, surfaceAt: () => SURFACES.asphalt })
+    if(process.env.ASSIST !== undefined) car.assists.steerAssist = Number(process.env.ASSIST)
     car.reset(0, 0, 0, 0)
     globalThis.window = { addEventListener() {} }
     const input = new Input()
