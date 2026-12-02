@@ -26,7 +26,8 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
         // ---- Generic pure-pursuit driver ----
         window.makeBot = (points, opts = {}) =>
         {
-            const pts = points.filter((q, i) => i === 0 || Math.hypot(q.x - points[i - 1].x, q.z - points[i - 1].z) > 0.3)
+            const pts = []
+            for(const q of points) if(!pts.length || Math.hypot(q.x - pts[pts.length - 1].x, q.z - pts[pts.length - 1].z) > 0.3) pts.push(q)
             const mu = g.perf.mu
             let idx = 0
             return (game, dt) =>
@@ -125,7 +126,7 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
         drift: `return makeBot(a.path.points, { look: 4, lookGain: 0.35, grip: 0.7 })`,
         jump: `const pts = linePts(a.x, a.z0 - 5, a.x, a.zLip + 200); return makeBot(pts, { look: 12 })`,
         hill: `const pts = linePts(a.x, a.zS + 5, a.x, a.zTop - 40); return makeBot(pts, { look: 10 })`,
-        circuit: `const p = a.path; const pts = []; for(let s = -14; s < p.length + 60; s += 2) { const q = p.pointAt(s); pts.push({ x: q.x, z: q.z }) } return makeBot(pts, { look: 5, lookGain: 0.4, grip: 0.8 })`,
+        circuit: `const p = a.path; const pts = []; for(let s = -14; s < p.length + 60; s += 2) { const q = p.pointAt(s); pts.push({ x: q.x, z: q.z }) } return makeBot(pts, { look: 5, lookGain: 0.4, grip: 0.65 })`,
         parking: `const t = a.target; g.placeCar(t.x, t.z, t.yaw); return () => ({ throttle: 0, brake: 0.2, steer: 0, handbrake: 0 })`
     }
     for(const [id, src] of Object.entries(tests))

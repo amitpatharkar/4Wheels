@@ -59,7 +59,11 @@ export function perfModel(spec, gripMul = 1, surfaceMu = 1, crr = 0.013)
         return mu * W * fw / (1 + mu * h / L)
     }
 
-    function latLimit(v) { return mu * (G + downforce(v) / m) * 0.95 }
+    // Cornering grip is reduced by lateral load transfer (tyre load sensitivity grows with
+    // μ·h/track) and by a locked differential, which fights the car's rotation (understeer).
+    const track = (spec.trackF + spec.trackR) / 2
+    const latFactor = 0.95 * (1 - 0.12 * mu * h / track) * (spec.diff.rear === 'locked' || spec.diff.front === 'locked' ? 0.9 : 1)
+    function latLimit(v) { return mu * (G + downforce(v) / m) * latFactor }
     function brakeLimit(v) { return mu * (G + downforce(v) / m) * 0.93 + 0.5 * RHO * CdA * v * v / m }
 
     function cornerSpeed(kappa)
@@ -67,9 +71,9 @@ export function perfModel(spec, gripMul = 1, surfaceMu = 1, crr = 0.013)
         const k = Math.abs(kappa)
         if(k < 1e-5) return 999
         const c = 0.5 * RHO * ClA / m
-        const den = k - mu * 0.95 * c
+        const den = k - mu * latFactor * c
         if(den <= 0) return 999
-        return Math.sqrt(mu * 0.95 * G / den)
+        return Math.sqrt(mu * latFactor * G / den)
     }
 
     // Longitudinal acceleration available at speed v with lateral demand aLat
