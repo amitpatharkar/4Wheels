@@ -38,7 +38,7 @@ export class Game
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
         renderer.setSize(window.innerWidth, window.innerHeight)
         renderer.shadowMap.enabled = true
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap
+        renderer.shadowMap.type = THREE.PCFShadowMap
         renderer.outputColorSpace = THREE.SRGBColorSpace
         this.container.appendChild(renderer.domElement)
         this.renderer = renderer
@@ -105,7 +105,7 @@ export class Game
         this.bindInput()
 
         this.placeCar(0, 18, 0)
-        this.clock = new THREE.Clock()
+        this.lastTime = performance.now()
         this.accumulator = 0
         this.resize()
         renderer.setAnimationLoop(() => this.frame())
@@ -294,7 +294,9 @@ export class Game
 
     frame()
     {
-        let dt = this.clock.getDelta()
+        const now = performance.now()
+        let dt = (now - this.lastTime) / 1000
+        this.lastTime = now
         if(dt > 0.1) dt = 0.1
         this.time += dt
         const car = this.car

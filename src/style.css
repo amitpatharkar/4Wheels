@@ -208,3 +208,12 @@ table.details th { color: var(--muted); font-weight: 600; }
     .panel { padding: 16px; }
     .car-name { font-size: 22px; }
 }
+
+@media (max-width: 480px) {
+    body.touch #touch { padding: 0 8px; bottom: 150px; }
+    #touch > div { gap: 7px; }
+    #touch button { width: 60px; height: 60px; font-size: 22px; }
+    #touch button.small { width: 44px; height: 44px; font-size: 11px; }
+    #touch button.gas { width: 72px; height: 72px; }
+    #hud-dash { width: 170px; }
+}
