@@ -124,4 +124,4 @@ node tools/bot.cjs ./shots           # robot driver plays all nine challenges
 
 ## Deployment
 
-`.github/workflows/deploy.yml` builds with Vite and publishes `dist/` to GitHub Pages on every push. In the repository's **Settings → Pages**, set **Source = GitHub Actions** once (the workflow also tries to enable it automatically). The game is fully static and uses relative paths, so it works at `https://<user>.github.io/4Wheels/`.
+Live at **https://amitpatharkar.github.io/4Wheels/**. `.github/workflows/deploy.yml` builds with Vite, runs the headless physics check, and publishes `dist/` to the `gh-pages` branch, which GitHub Pages serves. The game is fully static and uses relative paths.
