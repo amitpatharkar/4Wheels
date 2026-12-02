@@ -43,7 +43,7 @@ export class VehicleSim
         this.spec = spec
         this.env = env // { gripMul, surfaceAt(x, z, collider) }
 
-        this.assists = { abs: true, tcs: true, autoGear: true, steerAssist: 0.6 }
+        this.assists = { abs: true, tcs: true, esc: true, autoGear: true, steerAssist: 0.6 }
 
         const s = spec
         this.mass = s.mass
@@ -316,6 +316,7 @@ export class VehicleSim
         // ---------- Steering: speed-sensitive lock, self-aligning, Ackermann ----------
         const lock = s.steer.lock / (1 + Math.abs(vF) / s.steer.speedFalloff)
         let steerTarget = input.steer * lock
+        this.steerWindow = { left: lock, right: lock }
         if(this.assists.steerAssist > 0 && vF > 3 && !this.airborne)
         {
             // Steering limiter. A driver feels the grip peak through the wheel; a keyboard
@@ -331,6 +332,7 @@ export class VehicleSim
             const maxRight = Math.min(lock, Math.max(geo, beta + aOpt))
             const maxLeft = Math.min(lock, Math.max(geo, - beta + aOpt))
             const fade = Math.min(1, (vF - 3) / 6)
+            this.steerWindow = { left: maxLeft * fade + lock * (1 - fade), right: maxRight * fade + lock * (1 - fade) }
             const limited = input.steer * (input.steer > 0 ? maxRight : maxLeft)
             steerTarget += (limited - steerTarget) * fade
             // Slide catch: only in a genuine slide (body slip beyond ~7°) do the released front
@@ -437,7 +439,30 @@ export class VehicleSim
         }
         d.tcsCut += (tcsCut - d.tcsCut) * Math.min(1, dt * 12)
         d.tcsActive = d.tcsCut > 0.05
-        const throttleEff = throttle * (1 - d.tcsCut)
+        // Electronic stability control: detect over-rotation (oversteer) from body slip β and
+        // yaw rate r. Normal cornering carries a few degrees of β with the same sign as r; past
+        // that, or when r exceeds what the tyres can sustain (μg/v), ESC cuts torque and brakes
+        // the outside front wheel to create a correcting yaw moment.
+        d.escCut = 0
+        d.escWheel = -1
+        d.escTorque = 0
+        if(this.assists.esc && vF > 6 && !this.airborne)
+        {
+            const r = this.yawRate
+            const beta = this.bodySlip
+            const rMax = s.tire.mu * this.env.gripMul * G / vF
+            const slideOver = beta * r > 0 ? Math.max(0, (Math.abs(beta) - 0.09) / 0.12) : 0
+            const yawOver = Math.max(0, (Math.abs(r) - rMax * 1.12) / (rMax * 0.5))
+            const k = Math.min(1, Math.max(slideOver, yawOver))
+            if(k > 0)
+            {
+                d.escCut = k
+                d.escWheel = r > 0 ? 1 : 0 // rotating left → brake front-right, and vice versa
+                d.escTorque = k * s.brakes.torque * 0.3
+            }
+        }
+        d.escActive = d.escCut > 0.05
+        const throttleEff = throttle * (1 - Math.max(d.tcsCut, d.escCut * 0.9))
         d.throttle = throttleEff
 
         let engineTorque = 0
@@ -531,6 +556,7 @@ export class VehicleSim
             }
             else w.absActive = false
             if(!w.front && input.handbrake > 0) Tb += input.handbrake * s.brakes.handbrake
+            if(w.index === d.escWheel) Tb += d.escTorque
             w.brakeTorque = Tb
             w.driveTorque = axleTorque * w.driveShare // open diff: equal split; LSD/locked coupling below
         }

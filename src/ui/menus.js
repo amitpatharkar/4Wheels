@@ -148,6 +148,7 @@ export class Menus
                 else s[key] = !s[key]
                 g.car.assists.abs = s.abs
                 g.car.assists.tcs = s.tcs
+                g.car.assists.esc = s.esc
                 g.car.assists.autoGear = s.autoGear
                 g.car.assists.steerAssist = s.steerAssist
                 g.audio.setEnabled(s.sound)
@@ -403,6 +404,7 @@ export class Menus
             <div class="toggles">
                 ${tog('abs', 'ABS', s.abs, 'Anti-lock brakes release a wheel past ~14 % slip')}
                 ${tog('tcs', 'Traction control', s.tcs, 'Cuts torque when driven wheels spin')}
+                ${tog('esc', 'Stability control (ESC)', s.esc !== false, 'Brakes one front wheel to stop a spin')}
                 ${tog('autoGear', 'Automatic gearbox', s.autoGear, 'Off = shift with Q / E (or M)')}
                 ${tog('steerAssist', 'Self-aligning steering', s.steerAssist > 0, 'Front wheels follow the slide when you let go')}
                 ${tog('sound', 'Sound', s.sound, 'Synthesised engine, tyres and wind (N)')}

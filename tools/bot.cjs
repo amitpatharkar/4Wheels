@@ -19,6 +19,9 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
     await page.evaluate(() =>
     {
         const g = window.__game
+        // Software rendering in CI/sandboxes is slow: drop the heavy visual layers for the robot test
+        if(g.grass) g.grass.mesh.visible = false
+        g.renderer.shadowMap.enabled = false
         g.results = []
         const orig = g.completeActivity.bind(g)
         g.completeActivity = (a, r) => { g.results.push({ id: a.meta.id, score: r.score, primary: r.primary, details: r.details, failed: !!r.failed }); orig(a, r) }
@@ -53,8 +56,8 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
                 const L2 = Math.max(1, lat * lat + lon * lon)
                 const kappa = 2 * lat / L2
                 const delta = Math.atan(kappa * game.spec.wheelbase)
-                const lock = game.spec.steer.lock / (1 + Math.abs(car.forwardSpeed) / game.spec.steer.speedFalloff)
-                let steer = Math.max(-1, Math.min(1, delta / lock))
+                const win = car.steerWindow || { left: game.spec.steer.lock, right: game.spec.steer.lock }
+                let steer = Math.max(-1, Math.min(1, delta / (delta > 0 ? win.right : win.left)))
                 // speed target from the tightest curvature in the next ~ (v²/2a) metres
                 let vT = opts.vmax || 200
                 const horizon = 10 + v * v / (2 * 0.8 * mu * 9.81)
@@ -78,6 +81,7 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
                 return { throttle, brake, steer, handbrake: 0, shiftUp: false, shiftDown: false }
             }
         }
+        window.__noAssist = !!(new URLSearchParams(location.search).get('noassist'))
         window.linePts = (x0, z0, x1, z1, step = 2) =>
         {
             const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / step)
@@ -85,7 +89,7 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
         }
     })
 
-    const runActivity = async (id, setupFn, timeoutMs = 240000) =>
+    const runActivity = async (id, setupFn, timeoutMs = 480000) =>
     {
         await page.evaluate(([id, setup]) =>
         {
@@ -98,7 +102,7 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
             const ap = new Function('a', 'g', setup)(a, g)
             window.__trace = []
             let tt = 0
-            g.autopilot = (game, dt) => { const c = ap(game, dt); tt += dt; if(Math.floor(tt * 4) !== Math.floor((tt - dt) * 4)) window.__trace.push(`t=${tt.toFixed(2)} ${a.state} p=${game.car.position.x.toFixed(1)},${game.car.position.z.toFixed(1)} f=${game.car.forward.x.toFixed(2)},${game.car.forward.z.toFixed(2)} v=${game.car.speed.toFixed(1)} st=${c.steer.toFixed(2)} th=${c.throttle.toFixed(2)} br=${c.brake.toFixed(2)}`); return c }
+            g.autopilot = (game, dt) => { const c = ap(game, dt); tt += dt; if(Math.floor(tt * 4) !== Math.floor((tt - dt) * 4)) { const car = game.car; const off = a.path ? a.path.nearest(car.position.x, car.position.z).dist.toFixed(1) : '-'; window.__trace.push(`t=${tt.toFixed(2)} ${a.state} v=${(car.speed*3.6).toFixed(0)} off=${off} st=${c.steer.toFixed(2)} δ=${(car.steerAngle*57.3).toFixed(1)} win=${car.steerWindow ? (car.steerWindow.right*57.3).toFixed(1) : '-'} β=${(car.bodySlip*57.3).toFixed(0)} latG=${car.gLat.toFixed(2)} th=${c.throttle.toFixed(2)} br=${c.brake.toFixed(2)} αF=${(car.wheels[0].alpha*57.3).toFixed(0)},${(car.wheels[1].alpha*57.3).toFixed(0)} αR=${(car.wheels[2].alpha*57.3).toFixed(0)},${(car.wheels[3].alpha*57.3).toFixed(0)} tcs=${car.drivetrain.tcsCut.toFixed(2)}`) } return c }
         }, [id, setupFn])
         const t0 = Date.now()
         await page.waitForFunction((n) => window.__game.results.length >= n, (await page.evaluate(() => window.__game.results.length)) + 1, { timeout: timeoutMs, polling: 500 }).catch(() => {})
@@ -126,7 +130,7 @@ const only = process.argv[4] ? process.argv[4].split(',') : null
         drift: `return makeBot(a.path.points, { look: 4, lookGain: 0.35, grip: 0.7 })`,
         jump: `const pts = linePts(a.x, a.z0 - 5, a.x, a.zLip + 200); return makeBot(pts, { look: 12 })`,
         hill: `const pts = linePts(a.x, a.zS + 5, a.x, a.zTop - 40); return makeBot(pts, { look: 10 })`,
-        circuit: `const p = a.path; const pts = []; for(let s = -14; s < p.length + 60; s += 2) { const q = p.pointAt(s); pts.push({ x: q.x, z: q.z }) } return makeBot(pts, { look: 5, lookGain: 0.4, grip: 0.65 })`,
+        circuit: `if(window.__noAssist) g.car.assists.steerAssist = 0; const p = a.path; const pts = []; for(let s = -14; s < p.length + 60; s += 2) { const q = p.pointAt(s); pts.push({ x: q.x, z: q.z }) } return makeBot(pts, { look: 5, lookGain: 0.4, grip: 0.65 })`,
         parking: `const t = a.target; g.placeCar(t.x, t.z, t.yaw); return () => ({ throttle: 0, brake: 0.2, steer: 0, handbrake: 0 })`
     }
     for(const [id, src] of Object.entries(tests))

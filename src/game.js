@@ -68,6 +68,7 @@ export class Game
         const s = this.storage.settings
         this.car.assists.abs = s.abs
         this.car.assists.tcs = s.tcs
+        this.car.assists.esc = s.esc !== false
         this.car.assists.autoGear = s.autoGear
         this.car.assists.steerAssist = s.steerAssist
         this.carModel = createCarModel(this.spec, this.car)

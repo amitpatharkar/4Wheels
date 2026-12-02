@@ -57,7 +57,8 @@ The car is a single Rapier rigid body (the sprung mass). Everything else is a cu
 * **Steering**: speed-sensitive lock, **Ackermann geometry**, and an assist (on by default) that does two things. A slip-angle limiter caps the steer angle at the bicycle-model optimum δ = atan(L·a<sub>max</sub>/v²) + α<sub>opt</sub>, so full keyboard input means peak cornering force instead of ploughing, and it opens by the body slip angle to leave room for counter-steer. A self-aligning term models the tyres' self-aligning torque when you let go of the wheel.
 * **Chassis balance**: the anti-roll bars are split to hit a target **roll-stiffness distribution** (front share = front weight share + 8 %), so cars understeer gently at the limit instead of snapping into oversteer.
 * **Aero**: drag ½ρC<sub>d</sub>Av² and front/rear downforce.
-* **Traction control** cuts torque when driven-wheel slip passes the peak.
+* **Traction control** cuts torque when a driven wheel's longitudinal or combined slip passes the peak.
+* **Stability control (ESC)** detects over-rotation from body slip angle and yaw rate (against the μg/v limit), cuts torque and brakes the outside front wheel to create a correcting yaw moment. Traction and stability control switch off automatically for the Drift Run.
 
 Press **T** in game for live telemetry: per-wheel load, slip ratio κ, slip angle α, steer angle and friction-circle usage, plus a g-g diagram. Press **G** for the spec sheet: torque/power curves, gear table with speed per gear and tractive force, spring rates, load transfer per g, turning circle, tyre curves, drag and downforce.
 

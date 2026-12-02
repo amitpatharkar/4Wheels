@@ -20,7 +20,7 @@ export class Hud
             boostWrap: $('#hud-boost'),
             thr: $('#hud-pedal-thr'),
             brk: $('#hud-pedal-brk'),
-            abs: $('#ind-abs'), tcs: $('#ind-tcs'), lim: $('#ind-lim'), man: $('#ind-man'), hb: $('#ind-hb'),
+            abs: $('#ind-abs'), tcs: $('#ind-tcs'), esc: $('#ind-esc'), lim: $('#ind-lim'), man: $('#ind-man'), hb: $('#ind-hb'),
             activity: $('#hud-activity'),
             actTitle: $('#hud-activity-title'),
             actTimer: $('#hud-activity-timer'),
@@ -212,6 +212,8 @@ export class Hud
         this.el.abs.classList.toggle('off', !car.assists.abs)
         this.el.tcs.classList.toggle('on', d.tcsActive)
         this.el.tcs.classList.toggle('off', !car.assists.tcs)
+        this.el.esc.classList.toggle('on', !!d.escActive)
+        this.el.esc.classList.toggle('off', !car.assists.esc)
         this.el.lim.classList.toggle('on', d.limiter)
         this.el.man.classList.toggle('on', !car.assists.autoGear)
         this.el.hb.classList.toggle('on', g.input.keys.has('Space') || g.input.touch.hand)

@@ -2,7 +2,7 @@ const KEY = '4wheels:v1'
 
 const defaults = () => ({
     days: {},
-    settings: { abs: true, tcs: true, autoGear: true, steerAssist: 0.6, sound: true, camera: 'iso', units: 'kmh', seenIntro: false, v: 2 }
+    settings: { abs: true, tcs: true, esc: true, autoGear: true, steerAssist: 0.6, sound: true, camera: 'iso', units: 'kmh', seenIntro: false, v: 2 }
 })
 
 export class Storage
