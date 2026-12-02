@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>4Wheels Daily</title>
+    <meta name="description" content="A daily driving puzzle with real vehicle physics. New car, weather and tracks every day: drag, brake test, slalom, skidpad, drift, long jump, hill climb, time trial and parking.">
+    <meta name="theme-color" content="#14151a">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%231b1d24'/><circle cx='50' cy='50' r='26' fill='%23ffb43a'/><circle cx='50' cy='50' r='9' fill='%231b1d24'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app"></div>
+
+    <div id="loading">
+        <div class="logo">4<span>WHEELS</span></div>
+        <div class="loading-bar"><i></i></div>
+        <p>Warming up the tyres…</p>
+    </div>
+
+    <div id="hud">
+        <div id="hud-top">
+            <div id="hud-daily"></div>
+            <div id="hud-score"></div>
+            <button id="btn-list" class="hud-btn" title="Challenges (L)">🏁</button>
+            <button id="btn-menu" class="hud-btn" title="Menu (Esc)">☰</button>
+        </div>
+
+        <div id="hud-activity">
+            <div id="hud-activity-title"></div>
+            <div id="hud-activity-timer">--</div>
+            <div id="hud-activity-lines"></div>
+        </div>
+
+        <div id="hud-countdown"></div>
+        <div id="hud-big"></div>
+        <div id="hud-prompt"></div>
+        <div id="toasts"></div>
+
+        <canvas id="minimap" width="180" height="180"></canvas>
+
+        <div id="hud-dash">
+            <div id="hud-indicators">
+                <span id="ind-abs">ABS</span><span id="ind-tcs">TCS</span><span id="ind-lim">LIM</span><span id="ind-hb">HB</span><span id="ind-man">MAN</span>
+            </div>
+            <div id="hud-main">
+                <div id="hud-pedals"><i id="hud-pedal-brk"></i><i id="hud-pedal-thr"></i></div>
+                <div id="hud-speed"><span id="hud-speed-value">0</span><span id="hud-speed-unit">km/h</span></div>
+                <div id="hud-gear">1</div>
+            </div>
+            <div id="hud-rpm"><i id="hud-rpm-fill"></i><span id="hud-shift"></span></div>
+            <div id="hud-rpm-row"><span id="hud-rpm-text"></span><span id="hud-surface"></span></div>
+            <div id="hud-boost"><label>BOOST</label><div><i id="hud-boost-fill"></i></div></div>
+        </div>
+
+        <div id="telemetry">
+            <div class="tel-head">Tyre telemetry <small>T to hide</small></div>
+            <canvas id="telemetry-canvas" width="300" height="370"></canvas>
+        </div>
+
+        <div id="touch">
+            <div class="touch-left">
+                <button data-touch="left">◀</button>
+                <button data-touch="right">▶</button>
+            </div>
+            <div class="touch-right">
+                <button data-touch="hand" class="small">HB</button>
+                <button data-touch="brake">⏷</button>
+                <button data-touch="gas" class="gas">⏶</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay"><div id="panel" class="panel"></div></div>
+
+    <noscript>4Wheels needs JavaScript and WebGL.</noscript>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

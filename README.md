@@ -1,0 +1,127 @@
+# 4Wheels Daily
+
+**A daily driving puzzle with real vehicle physics.** Every day there is a new car, tyre compound, weather, time of day, circuit layout, drift road and set of challenge parameters, the same for everyone (like Wordle). Nine scored challenges test different parts of automotive engineering. Retry as often as you like: your best score of the day counts, and you can share a spoiler-free emoji grid.
+
+🎮 **Play:** `https://amitpatharkar.github.io/4Wheels/` (GitHub Pages, see [Deployment](#deployment))
+
+Example share card:
+
+```
+4Wheels #2 🔥 Apex Mid
+🟩🟩🟨🟧🟩🟩🟨🟩🟩
+🥇🥇🥈🥉🥇🥇🥈🥇🥇
+7310/9000
+```
+
+## The nine challenges
+
+| # | Challenge | What it measures | Engineering concept |
+|---|-----------|------------------|---------------------|
+| 1 | 🏁 **Drag Race** | reaction + elapsed time over 201 / 305 / 402 m | traction- vs power-limited acceleration, transbrake launch, gearing |
+| 2 | 🛑 **Brake Test** | cross a speed trap ≥ target, stop on a line | peak friction at ~10-15 % slip, ABS, brake bias, d = v²/2μg |
+| 3 | 🚧 **Slalom** | time through 7-10 cones (penalties for hits/misses) | transient load transfer, roll stiffness, yaw inertia |
+| 4 | ⭕ **Skidpad** | one timed lap of a circle → lateral g = 4π²R/(g·t²) | steady-state cornering, load sensitivity, understeer |
+| 5 | 💨 **Drift Run** | angle × speed × combo along a winding road | slip angle, friction circle, LSD, counter-steer |
+| 6 | 🦘 **Long Jump** | distance off a kicker ramp, clean landing bonus | projectile motion, suspension rebound, wheel-inertia pitch |
+| 7 | ⛰️ **Hill Climb** | time up a 16-32 % ramp of gravel / dirt / asphalt | grade resistance m·g·sinθ, rearward weight transfer |
+| 8 | 🏎️ **Time Trial** | one lap of the procedurally generated circuit | racing line, cornering speed √(μgR), lap-time simulation |
+| 9 | 🅿️ **Precision Park** | reverse bay, parallel or angled parking | Ackermann geometry, turning circle, low-speed kinematics |
+
+Scores are 0-1000 per challenge (9000 per day): 🥇 850+, 🥈 650+, 🥉 400+. Pars are **not hand-tuned**. They come from physics for *today's* car on *today's* surface:
+
+* A **point-mass lap-time simulator** (quasi-steady-state: corner speed from curvature, forward acceleration pass inside the friction ellipse, backward braking pass) on a **minimum-curvature racing line** for the circuit, slalom and hill climb.
+* A **"ghost" robot run** of the full simulation in a hidden physics world for the drag race and the jump take-off speed.
+* Closed-form physics for the skidpad (v = √(μgR) with downforce) and brake test.
+
+## What changes every day
+
+Seeded from the local date (`src/daily.js`):
+
+* **Car**: one of 7 drivetrain archetypes (FWD hot hatch, RWD roadster with LSD, AWD rally car, open-diff V8 muscle car, 2-tonne diesel 4×4 pickup, dual-motor EV, mid-engine twin-turbo supercar with downforce). It never repeats two days running.
+* **Tyres** (eco / street / sport / semi-slick, each with dry and wet μ), **weather** (sunny, overcast, drizzle, rain, heatwave) and **time of day** (lighting and sky).
+* **Circuit**: a new closed Catmull-Rom track, 9-13 control points, smoothed to a minimum 16 m radius.
+* **Drift road**: 4-6 alternating arcs of 24-42 m radius.
+* Drag distance, brake target speed and stop margin, slalom cone count / spacing / stagger, skidpad radius, jump angle / height / run-up, hill gradient / length / surface, and parking type / gap / angle.
+
+Want more? **Random practice** (`?seed=anything`, optionally `&car=rally`) or replay a past day with `?date=2026-12-01`.
+
+## The physics (no arcade fakery)
+
+The car is a single Rapier rigid body (the sprung mass). Everything else is a custom vehicle-dynamics model in [`src/physics/vehicle.js`](src/physics/vehicle.js) running at a fixed **120 Hz**:
+
+* **Suspension**: four ray-cast corners. Spring rates come from the ride frequency (k = m·(2πf)²) and damper rates from the damping ratio (c = 2ζ√(km)), with separate bump/rebound, a bump stop, and front/rear **anti-roll bars**. Squat, dive and body roll emerge from forces applied at the contact patches.
+* **Tyres**: Pacejka "Magic Formula" curves with **combined slip** (normalised slip-vector method, so the friction circle emerges), **load sensitivity** (μ falls with Fz), surface friction and rolling resistance per surface (asphalt, concrete, gravel, dirt, grass). Slip ratio and slip angle use the standard low-speed floors. Wheel/tyre coupling is solved **semi-implicitly** for stability at 120 Hz.
+* **Engine**: torque curves per engine, **turbo lag** and boost, rev limiter, engine braking, rotational inertia reflected through the gearbox (×ratio²). EVs have a constant-torque / constant-power motor and regenerative braking.
+* **Driveline**: clutch slip at launch, gearbox ratios plus final drive, shift time (torque interruption), automatic shift logic or manual (Q/E), and **open / limited-slip / locked differentials** plus an AWD centre split and viscous coupling.
+* **Brakes**: torque with front/rear bias, **ABS** (releases past ~14 % slip), handbrake on the rear axle, and a transbrake for drag launches.
+* **Steering**: speed-sensitive lock, **Ackermann geometry**, optional self-aligning assist (models the tyres' self-aligning torque with a light grip on the wheel).
+* **Aero**: drag ½ρC<sub>d</sub>Av² and front/rear downforce.
+* **Traction control** cuts torque when driven-wheel slip passes the peak.
+
+Press **T** in game for live telemetry: per-wheel load, slip ratio κ, slip angle α, steer angle and friction-circle usage, plus a g-g diagram. Press **G** for the spec sheet: torque/power curves, gear table with speed per gear and tractive force, spring rates, load transfer per g, turning circle, tyre curves, drag and downforce.
+
+`node tools/physics-test.mjs` runs the model headless (0-100, 201/402 m, 100-0 braking, max lateral g for every car).
+
+## Controls
+
+| Key | Action |
+|-----|--------|
+| W / ↑ | throttle |
+| S / ↓ | brake, then reverse when stopped (release and press again) |
+| A D / ← → | steer |
+| Space | handbrake / transbrake |
+| Enter | start the challenge you're parked on |
+| R | restart challenge / reset car |
+| 1-9, 0 | teleport to a challenge / back to the hub |
+| L | challenge list · G spec sheet · T telemetry · H help |
+| C | camera (chase / high / hood / drone) · V look back · mouse wheel zoom |
+| M | manual gearbox (Q / E shift) · N sound · Esc pause & assists |
+
+Gamepads (standard mapping) and touch screens are supported.
+
+## How it's made
+
+* **Three.js** (WebGL) for rendering. Every model is procedural: cars, trees, ramps, signs (canvas textures), sky dome shader, instanced vegetation and skid marks, and a custom shader particle system for tyre smoke and dust.
+* **Rapier** (`@dimforge/rapier3d-compat`, WASM) for rigid bodies, collisions (cones, parked cars, ramps, walls, trees) and ray casts.
+* **Web Audio** synthesis: the engine note follows the firing frequency (rpm/60 × cylinders/2), with tyre squeal from slip, wind noise from v², turbo whistle and impacts. There are no audio files.
+* **Vite** build, deployed by GitHub Actions to GitHub Pages. No backend: progress, streaks and settings live in `localStorage`.
+
+```
+src/
+  physics/vehicle.js   vehicle dynamics (suspension, tyres, drivetrain, brakes, aero)
+  physics/tire.js      Pacejka combined-slip tyre model
+  physics/perf.js      point-mass lap-time simulator + racing line
+  physics/ghost.js     robot runs of the real sim for pars
+  activities/          the nine challenges and their scoring
+  world/               world builder (surfaces, roads, props) and path queries
+  render/              car models, environment, effects
+  ui/                  HUD, telemetry, menus, garage, share card
+  daily.js             seeded daily puzzle generation
+tools/                 headless physics test, browser smoke test, robot driver test
+```
+
+### Inspiration: Bruno Simon's portfolio
+
+This project began by studying [bruno-simon.com](https://bruno-simon.com) and its open-source code ([brunosimon/folio-2025](https://github.com/brunosimon/folio-2025), MIT). Highlights of how that site is built:
+
+* Three.js with the WebGPU renderer and TSL node materials (falling back to WebGL), **Rapier** physics, Howler audio, Vite, and Blender models exported as GLB with KTX2 textures.
+* A strict per-frame order: inputs → vehicle pre-physics → physics step → vehicle post-physics → camera → visuals (weather, day cycle, terrain, foliage, snow, tornado) → render.
+* The car uses Rapier's built-in `DynamicRayCastVehicleController`: a constant "engine force" capped by a top speed, boost, preset suspension heights and an impulse "jump/flip".
+* The world is split into areas (circuit with timer and leaderboard, bowling, projects, lab, career…) with around 35 achievements (flips, height, explosions, strike…).
+
+4Wheels keeps the spirit (a toy-like world to drive around, with activities to discover) but swaps the arcade car for a real automotive model, and adds a daily puzzle structure with physics-derived scoring. No code or assets from that project are used.
+
+## Development
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # outputs dist/
+node tools/physics-test.mjs          # headless physics benchmark for all cars
+npx vite preview --port 4173 &       # then:
+node tools/bot.cjs ./shots           # robot driver plays all nine challenges
+```
+
+## Deployment
+
+`.github/workflows/deploy.yml` builds with Vite and publishes `dist/` to GitHub Pages on every push. In the repository's **Settings → Pages**, set **Source = GitHub Actions** once (the workflow also tries to enable it automatically). The game is fully static and uses relative paths, so it works at `https://<user>.github.io/4Wheels/`.

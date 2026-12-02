@@ -1,0 +1,19 @@
+{
+  "name": "4wheels",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "4Wheels Daily - a physics-driven automotive puzzle game. New car, track and challenges every day.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
+  }
+}
