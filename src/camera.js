@@ -4,14 +4,14 @@ const _target = new THREE.Vector3()
 const _desired = new THREE.Vector3()
 const _flatFwd = new THREE.Vector3()
 
-export const CAMERA_MODES = ['chase', 'far', 'hood', 'drone']
+export const CAMERA_MODES = ['iso', 'chase', 'hood', 'drone']
 
 export class CameraRig
 {
     constructor(camera)
     {
         this.camera = camera
-        this.mode = 'chase'
+        this.mode = 'iso'
         this.position = new THREE.Vector3(0, 6, 12)
         this.look = new THREE.Vector3()
         this.heading = new THREE.Vector3(0, 0, -1)
@@ -32,7 +32,12 @@ export class CameraRig
     {
         this.heading.set(forward.x, 0, forward.z).normalize()
         this.look.copy(pos)
-        this.position.copy(pos).addScaledVector(this.heading, -9).add(new THREE.Vector3(0, 3.5, 0))
+        if(this.mode === 'iso')
+        {
+            const az = Math.PI * 0.25 + this.orbit, el = 0.74, dist = 21 * this.zoom
+            this.position.copy(pos).add(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist))
+        }
+        else this.position.copy(pos).addScaledVector(this.heading, -9).add(new THREE.Vector3(0, 3.5, 0))
     }
 
     update(dt, car, pos, quat)
@@ -61,7 +66,22 @@ export class CameraRig
         this.orbit += (this.orbitTarget - this.orbit) * (1 - Math.exp(- dt * 6))
         const h = this.heading.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.orbit)
 
-        if(this.mode === 'chase')
+        if(this.mode === 'iso' || this.mode === 'far')
+        {
+            // High, diagonal follow camera (fixed compass orientation, toy-diorama look).
+            // Leads the car slightly in its direction of travel and pulls back with speed.
+            const az = Math.PI * 0.25 + this.orbit
+            const el = 0.74
+            const dist = (21 + Math.min(14, speed * 0.16)) * this.zoom
+            const lead = new THREE.Vector3(vel.x, 0, vel.z).multiplyScalar(0.28)
+            if(lead.length() > 9) lead.setLength(9)
+            _target.copy(pos).add(lead)
+            this.look.lerp(_target, 1 - Math.exp(- dt * 4))
+            _desired.copy(this.look).add(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist))
+            this.position.lerp(_desired, 1 - Math.exp(- dt * 6))
+            cam.fov += (38 - cam.fov) * (1 - Math.exp(- dt * 3))
+        }
+        else if(this.mode === 'chase')
         {
             const dist = (7.2 + speed * 0.07) * this.zoom
             const height = (2.6 + speed * 0.012) * this.zoom
@@ -70,15 +90,6 @@ export class CameraRig
             this.position.lerp(_desired, 1 - Math.exp(- dt * 9))
             this.look.lerp(_target.clone().addScaledVector(h, 4), 1 - Math.exp(- dt * 14))
             cam.fov += ((62 + Math.min(18, speed * 0.25)) - cam.fov) * (1 - Math.exp(- dt * 3))
-        }
-        else if(this.mode === 'far')
-        {
-            // High, fixed-orientation isometric-ish view
-            const offset = new THREE.Vector3(14, 18, 18).multiplyScalar(this.zoom * (1 + speed * 0.008))
-            _desired.copy(pos).add(offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.orbit))
-            this.position.lerp(_desired, 1 - Math.exp(- dt * 5))
-            this.look.lerp(pos, 1 - Math.exp(- dt * 8))
-            cam.fov += (45 - cam.fov) * (1 - Math.exp(- dt * 3))
         }
         else if(this.mode === 'hood')
         {

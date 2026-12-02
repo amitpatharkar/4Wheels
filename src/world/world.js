@@ -2,13 +2,15 @@ import * as THREE from 'three'
 import { SURFACES } from '../vehicles.js'
 import { groups, GROUP_GROUND, GROUP_PROPS } from '../physics/vehicle.js'
 import { Path } from './path.js'
+import { toon } from '../render/toon.js'
+import { assets } from '../assets.js'
 
 export const SURFACE_COLORS = {
-    asphalt: 0x4a4d56,
-    concrete: 0xb8b3a7,
-    gravel: 0xc9a777,
-    dirt: 0x96673f,
-    grass: 0x8cbc5c
+    asphalt: 0x5f5966,
+    concrete: 0xd9cdb6,
+    gravel: 0xe2b885,
+    dirt: 0xb67c4d,
+    grass: 0x86b347
 }
 
 const _m = new THREE.Matrix4()
@@ -35,7 +37,7 @@ export class World
         this.groundBody = this.physics.createRigidBody(RAPIER.RigidBodyDesc.fixed())
 
         for(const [id, color] of Object.entries(SURFACE_COLORS))
-            this.materials[id] = new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0 })
+            this.materials[id] = toon({ color })
 
         this.createGround()
     }
@@ -43,7 +45,7 @@ export class World
     mat(color, opts = {})
     {
         const key = color + JSON.stringify(opts)
-        if(!this.materials[key]) this.materials[key] = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...opts })
+        if(!this.materials[key]) this.materials[key] = toon({ color, ...opts })
         return this.materials[key]
     }
 
@@ -67,9 +69,9 @@ export class World
         geo.rotateX(- Math.PI / 2)
         const pos = geo.attributes.position
         const colors = new Float32Array(pos.count * 3)
-        const base = new THREE.Color(SURFACE_COLORS.grass)
-        const dark = new THREE.Color(0x6f9e48)
-        const dry = new THREE.Color(0xb3c46a)
+        const base = new THREE.Color(0x5f9a38)
+        const dark = new THREE.Color(0x4a8530)
+        const dry = new THREE.Color(0x94b04c)
         const c = new THREE.Color()
         for(let i = 0; i < pos.count; i++)
         {
@@ -83,13 +85,13 @@ export class World
                 // rolling hills beyond the play area (visual only)
                 const hgt = (d - 840) * 0.12 * (0.6 + 0.4 * Math.sin(x * 0.01) * Math.cos(z * 0.012)) + Math.sin(x * 0.02 + z * 0.015) * 6
                 pos.setY(i, Math.max(0, hgt))
-                c.lerp(new THREE.Color(0x6d8f4a), Math.min(1, (d - 840) / 300))
+                c.lerp(new THREE.Color(0x6f9a44), Math.min(1, (d - 840) / 300))
             }
             colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b
         }
         geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
         geo.computeVertexNormals()
-        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }))
+        const mesh = new THREE.Mesh(geo, toon({ vertexColors: true }))
         mesh.receiveShadow = true
         this.scene.add(mesh)
         this.ground = mesh
@@ -121,7 +123,7 @@ export class World
     {
         const key = 'surf-' + surface + '-' + layer
         if(!this.materials[key])
-            this.materials[key] = new THREE.MeshStandardMaterial({ color: SURFACE_COLORS[surface], roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 })
+            this.materials[key] = toon({ color: SURFACE_COLORS[surface], polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -layer * 2 })
         return this.materials[key]
     }
 
@@ -191,7 +193,7 @@ export class World
         ribbon(- w, w, 0.025, null, this.surfaceMat(surface, layer))
         if(kerbs)
         {
-            const kerbMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: - layer - 1, polygonOffsetUnits: - layer * 2 - 2 })
+            const kerbMat = toon({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: - layer - 1, polygonOffsetUnits: - layer * 2 - 2 })
             const fn = (k, s) => Math.floor(s / 3) % 2 === 0 ? 0xd93a32 : 0xf4f1ea
             ribbon(- w - 1.2, - w + 0.2, 0.03, fn, kerbMat)
             ribbon(w - 0.2, w + 1.2, 0.03, fn, kerbMat)
@@ -204,7 +206,7 @@ export class World
         }
         if(centerLine)
         {
-            const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: - layer - 1, polygonOffsetUnits: - layer * 2 - 2 })
+            const mat = toon({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: - layer - 1, polygonOffsetUnits: - layer * 2 - 2 })
             const asphalt = SURFACE_COLORS[surface]
             ribbon(- 0.15, 0.15, 0.03, (k, s) => Math.floor(s / 4) % 2 === 0 ? 0xf2d14b : asphalt, mat)
         }
@@ -296,11 +298,22 @@ export class World
             this.stripeGeo.translate(0, 0.02, 0)
         }
         const group = new THREE.Group()
-        const cone = new THREE.Mesh(this.coneGeo, this.mat(color))
-        cone.castShadow = true
-        const base = new THREE.Mesh(this.coneBaseGeo, this.mat(0x2a2a2a))
-        const stripe = new THREE.Mesh(this.stripeGeo, this.mat(0xffffff))
-        group.add(cone, base, stripe)
+        if(assets.car.cone)
+        {
+            const m = assets.car.cone.clone(true)
+            m.scale.setScalar(1.2)
+            m.position.y = - 0.36
+            m.traverse((o) => { if(o.isMesh) { o.castShadow = true; o.material = this.coneMat ||= toon({ map: o.material.map, color: 0xffffff }) } })
+            group.add(m)
+        }
+        else
+        {
+            const cone = new THREE.Mesh(this.coneGeo, this.mat(color))
+            cone.castShadow = true
+            const base = new THREE.Mesh(this.coneBaseGeo, this.mat(0x2a2a2a))
+            const stripe = new THREE.Mesh(this.stripeGeo, this.mat(0xffffff))
+            group.add(cone, base, stripe)
+        }
         this.scene.add(group)
         const prop = { body, collider: col, mesh: group, home: { x, y: 0.38, z }, tag, hit: false }
         this.props.push(prop)
@@ -370,7 +383,7 @@ export class World
         tex.magFilter = THREE.NearestFilter
         const geo = new THREE.PlaneGeometry(w, depth)
         geo.rotateX(- Math.PI / 2)
-        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))
+        const mesh = new THREE.Mesh(geo, toon({ map: tex, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))
         mesh.position.set(x, 0.045, z)
         mesh.rotation.y = rotY
         mesh.receiveShadow = true

@@ -529,8 +529,17 @@ export class DriftActivity extends Activity
         return { x: p.x, z: p.z, yaw: yawFromDir(p.tx, p.tz) }
     }
 
+    onEnd()
+    {
+        if(this.savedTcs !== undefined) this.car.assists.tcs = this.savedTcs
+        this.savedTcs = undefined
+    }
+
     onBegin()
     {
+        // Traction control fights a drift: switch it off for the run, restore it afterwards
+        if(this.savedTcs === undefined) this.savedTcs = this.car.assists.tcs
+        if(this.car.assists.tcs) { this.car.assists.tcs = false; this.message('Traction control off for the drift run', 'info') }
         this.points = 0
         this.chain = 0
         this.comboT = 0

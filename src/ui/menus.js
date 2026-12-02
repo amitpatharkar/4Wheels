@@ -437,6 +437,7 @@ export class Menus
             <p>Every day at midnight a new <b>car</b>, <b>tyre compound</b>, <b>weather</b>, <b>time of day</b>, <b>circuit layout</b>, <b>drift road</b> and new parameters for all nine challenges are generated from the date. Everyone plays the same day. Each challenge scores 0-1000 against a par computed by a lap-time simulator for <i>today's</i> car on <i>today's</i> surface. Retry as much as you like; your best counts. 🥇 850+ · 🥈 650+ · 🥉 400+.</p>
             <h3>The physics</h3>
             <p>The car is a rigid body (Rapier) with four ray-cast suspension corners: spring + damper sized from ride frequency, bump stops and anti-roll bars. Each tyre uses a Pacejka "magic formula" with combined slip, load sensitivity and surface friction. The engine has a real torque curve, turbo lag, rev limiter, clutch, gearbox, final drive and open / limited-slip / locked differentials. Aero drag and downforce, rolling resistance, ABS, traction control and Ackermann steering are all modelled. Nothing is faked: weight transfer, understeer, oversteer and wheelspin all emerge from the forces.</p>
+            <p class="muted small">3D cars, trees, bushes, rocks, flowers and cones: <b>Kenney</b> Car Kit &amp; Nature Kit (CC0, kenney.nl). Physics: Rapier. Rendering: three.js.</p>
             <div class="buttons"><button class="primary" data-action="close">Got it</button></div>
         `, 'wide')
     }

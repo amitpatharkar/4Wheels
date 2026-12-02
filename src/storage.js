@@ -2,7 +2,7 @@ const KEY = '4wheels:v1'
 
 const defaults = () => ({
     days: {},
-    settings: { abs: true, tcs: true, autoGear: true, steerAssist: 0.6, sound: true, camera: 'chase', units: 'kmh', seenIntro: false }
+    settings: { abs: true, tcs: true, autoGear: true, steerAssist: 0.6, sound: true, camera: 'iso', units: 'kmh', seenIntro: false, v: 2 }
 })
 
 export class Storage
@@ -17,6 +17,8 @@ export class Storage
             {
                 const parsed = JSON.parse(raw)
                 this.data = { ...defaults(), ...parsed, settings: { ...defaults().settings, ...(parsed.settings || {}) } }
+                // v2: new default camera (diagonal top view)
+                if((parsed.settings || {}).v !== 2) { this.data.settings.camera = 'iso'; this.data.settings.v = 2 }
             }
         }
         catch(e) { /* private mode / blocked storage: play without persistence */ }

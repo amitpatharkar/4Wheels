@@ -59,6 +59,20 @@ export class VehicleSim
         const cF = 2 * s.suspension.zeta * Math.sqrt(kF * mCornerF)
         const cR = 2 * s.suspension.zeta * Math.sqrt(kR * mCornerR)
         this.springs = { kF, kR, cF, cR, mCornerF, mCornerR }
+
+        // Roll-stiffness distribution. Springs give k·t²/2 of roll stiffness per axle; the
+        // anti-roll bars add arb·t². The bars' total is split so the front axle carries
+        // (front weight share + balance) of the roll stiffness. The front axle then takes more
+        // of the lateral load transfer and saturates first: stable, progressive understeer at
+        // the limit instead of snap oversteer.
+        const tF = s.trackF, tR = s.trackR
+        const ksF = kF * tF * tF / 2, ksR = kR * tR * tR / 2
+        const kArb = s.suspension.arbF * tF * tF + s.suspension.arbR * tR * tR
+        const total = ksF + ksR + kArb
+        const share = Math.min(0.75, s.frontWeight + (s.suspension.balance ?? 0.08))
+        const arbF = Math.max(0, share * total - ksF) / (tF * tF)
+        const arbR = Math.max(0, (1 - share) * total - ksR) / (tR * tR)
+        this.arb = { front: arbF, rear: arbR, rollShareFront: (ksF + arbF * tF * tF) / (ksF + ksR + arbF * tF * tF + arbR * tR * tR), rollStiffness: total }
         const sagF = mCornerF * G / kF
         const sagR = mCornerR * G / kR
         this.rest = s.suspension.rest
@@ -302,8 +316,23 @@ export class VehicleSim
         // ---------- Steering: speed-sensitive lock, self-aligning, Ackermann ----------
         const lock = s.steer.lock / (1 + Math.abs(vF) / s.steer.speedFalloff)
         let steerTarget = input.steer * lock
-        if(this.assists.steerAssist > 0 && Math.abs(vF) > 3 && !this.airborne)
+        if(this.assists.steerAssist > 0 && vF > 3 && !this.airborne)
         {
+            // Steering limiter. A driver feels the grip peak through the wheel; a keyboard
+            // can't. Cap the steer angle at the steady-state optimum from the bicycle model,
+            // δ = atan(L·a_max / v²) + α_opt, so full input = peak cornering force instead of
+            // ploughing at 20° of slip. It uses no yaw-rate feedback, so the yaw damping
+            // of the front axle is preserved. When the car is sliding (body slip β), the
+            // window opens by β in the counter-steer direction.
+            const aOpt = 0.12
+            const latMax = s.tire.mu * this.env.gripMul * G
+            const geo = Math.atan(s.wheelbase * latMax / Math.max(1, vF * vF)) + aOpt
+            const beta = this.bodySlip
+            const maxRight = Math.min(lock, Math.max(geo, beta + aOpt))
+            const maxLeft = Math.min(lock, Math.max(geo, - beta + aOpt))
+            const fade = Math.min(1, (vF - 3) / 6)
+            const limited = input.steer * (input.steer > 0 ? maxRight : maxLeft)
+            steerTarget += (limited - steerTarget) * fade
             // Self-aligning torque: with a light grip on the wheel the front tyres
             // naturally point where the front axle is travelling (zero slip angle).
             const vFront = _v1.copy(angVel).cross(_v2.copy(fwd).multiplyScalar(this.a)).add(vel)
@@ -367,7 +396,7 @@ export class VehicleSim
             }
         }
         // Anti-roll bars: transfer load across an axle in proportion to the difference in compression
-        for(const [l, r_, arb] of [[0, 1, s.suspension.arbF], [2, 3, s.suspension.arbR]])
+        for(const [l, r_, arb] of [[0, 1, this.arb.front], [2, 3, this.arb.rear]])
         {
             const wl = this.wheels[l], wr = this.wheels[r_]
             if(wl.inContact && wr.inContact)
@@ -395,8 +424,10 @@ export class VehicleSim
         {
             let maxSlip = 0
             for(const w of this.wheels)
-                if(w.driveShare > 0 && w.inContact) maxSlip = Math.max(maxSlip, w.kappa * Math.sign(d.gear || 1))
-            tcsCut = Math.max(0, Math.min(0.7, (maxSlip - 0.14) * 4))
+                if(w.driveShare > 0 && w.inContact) maxSlip = Math.max(maxSlip, w.kappa * Math.sign(d.gear || 1), w.kappa > 0.03 ? w.usage * 0.14 : 0)
+            // Acts on longitudinal slip, and on combined slip (usage > 1 = beyond the friction
+            // circle) once the wheel is driving, so it also tames power oversteer mid-corner.
+            tcsCut = Math.max(0, Math.min(0.75, (maxSlip - 0.14) * 4))
         }
         d.tcsCut += (tcsCut - d.tcsCut) * Math.min(1, dt * 12)
         d.tcsActive = d.tcsCut > 0.05

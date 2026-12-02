@@ -4,6 +4,7 @@ import { createDaily, dayKey } from './daily.js'
 import { VEHICLES } from './vehicles.js'
 import { Storage } from './storage.js'
 import { Game } from './game.js'
+import { loadAssets } from './assets.js'
 
 async function boot()
 {
@@ -19,7 +20,11 @@ async function boot()
         if(wanted <= date && wanted >= new Date(2026, 11, 1)) date = wanted
     }
 
-    await RAPIER.init()
+    const bar = document.querySelector('.loading-bar i')
+    await Promise.all([
+        RAPIER.init(),
+        loadAssets((p) => { if(bar) { bar.style.animation = 'none'; bar.style.width = Math.round(p * 100) + '%' } })
+    ])
     const daily = createDaily({ date, seed })
     // Practice mode can force a specific car: ?seed=abc&car=rally
     const carParam = params.get('car')

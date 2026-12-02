@@ -94,7 +94,7 @@ export class Input
         else
         {
             // Keyboard: ramp the pedals and the steering like a real driver's hands and feet
-            const steerRate = steerT === 0 ? 5.5 : (Math.sign(steerT) !== Math.sign(this.steer) && this.steer !== 0 ? 7 : 2.8 / (1 + speed / 40))
+            const steerRate = steerT === 0 ? 6.5 : (Math.sign(steerT) !== Math.sign(this.steer) && this.steer !== 0 ? 8 : 4.2 / (1 + speed / 60))
             this.steer += Math.max(- steerRate * dt, Math.min(steerRate * dt, steerT - this.steer))
             this.throttle += Math.max(- 6 * dt, Math.min(4.5 * dt, throttleT - this.throttle))
             this.brake += Math.max(- 8 * dt, Math.min(6 * dt, brakeT - this.brake))

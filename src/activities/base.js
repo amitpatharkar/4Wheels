@@ -111,6 +111,7 @@ export class Activity
         if(this.state !== 'running') return
         this.state = 'done'
         this.car.hold = false
+        this.onEnd && this.onEnd()
         result.score = Math.max(0, Math.min(1000, Math.round(result.score)))
         this.game.completeActivity(this, result)
     }
@@ -120,11 +121,13 @@ export class Activity
         if(this.state === 'done' || this.state === 'idle') return
         this.state = 'done'
         this.car.hold = false
+        this.onEnd && this.onEnd()
         this.game.completeActivity(this, { score: 0, failed: true, primary: { label: 'Result', value: 'DNF' }, details: [['Reason', reason]], insight: this.meta.engineering })
     }
 
     abort()
     {
+        if(this.state !== 'idle' && this.state !== 'done') this.onEnd && this.onEnd()
         this.state = 'idle'
         this.car.hold = false
     }

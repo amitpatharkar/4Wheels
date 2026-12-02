@@ -1,0 +1,18 @@
+<!doctype html><html><body style="margin:0;background:#d8e8c8"><script type="module">
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+const names = new URLSearchParams(location.search).get('m').split(',')
+const dir = new URLSearchParams(location.search).get('d') || 'car'
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement)
+r.outputColorSpace = THREE.SRGBColorSpace
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd8e8c8)
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667744, 2)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(3, 5, 4); scene.add(sun)
+const cols = Math.ceil(Math.sqrt(names.length))
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200)
+const loader = new GLTFLoader()
+let done = 0
+names.forEach((n, i) => loader.load(`/public/models/${dir}/${n}.glb`, (g) => {
+  const o = g.scene; o.position.set((i % cols) * 4, 0, Math.floor(i / cols) * 4); o.rotation.y = -0.7; scene.add(o)
+  if(++done === names.length) { cam.position.set(cols * 2 + 6, 9, cols * 2 + 10); cam.lookAt(cols * 2 - 2, 0, cols * 2 - 2); r.render(scene, cam); window.ready = true }
+}))
+</script></body></html>

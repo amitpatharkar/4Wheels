@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { assets } from '../assets.js'
+import { toon } from './toon.js'
 
 // Procedural low-poly car models. Body frame matches the physics body:
 // +X right, +Y up, -Z forward. groundY = ground height at rest in that frame.
@@ -13,7 +15,90 @@ const STYLE = {
     super:    { lower: 0.42, cabinH: 0.36, cabinLen: 0.4, cabinZ: -0.04, cabinW: 0.8, hoodSlope: 0.03, tail: 'wing', low: true }
 }
 
+// Toy-style cars from Kenney's Car Kit (CC0). The body is scaled to the car's real
+// length; the four wheel nodes are re-parented under pivots driven by the physics
+// (steer angle, spin, suspension travel). Wheels are drawn a little larger than the
+// physical tyre radius for the chunky toy look, sitting on the ground at rest.
+const toonCache = new Map()
+function toonFrom(m)
+{
+    if(!toonCache.has(m.uuid)) toonCache.set(m.uuid, toon({ map: m.map || null, color: m.color ? m.color.clone() : 0xffffff }))
+    return toonCache.get(m.uuid)
+}
+
+const WHEEL_NODES = ['wheel-front-left', 'wheel-front-right', 'wheel-back-left', 'wheel-back-right']
+
+function createGlbCar(spec, sim, source)
+{
+    const root = new THREE.Group()
+    const model = source.clone(true)
+    const bodyNode = model.getObjectByName('body') || model
+    const bb = new THREE.Box3().setFromObject(bodyNode)
+    const s = spec.dims.length / (bb.max.z - bb.min.z)
+    const holder = new THREE.Group()
+    holder.rotation.y = Math.PI // Kenney models face +Z, the physics body faces -Z
+    holder.scale.setScalar(s)
+    holder.position.y = sim.groundLocalY
+    holder.position.z = - (bb.max.z + bb.min.z) / 2 * s
+    holder.add(model)
+    root.add(holder)
+    model.traverse((o) =>
+    {
+        if(!o.isMesh) return
+        o.castShadow = true
+        o.receiveShadow = true
+        o.material = toonFrom(o.material)
+    })
+    const lenRest = - sim.groundLocalY - sim.r
+    const wheels = WHEEL_NODES.map((name, i) =>
+    {
+        const node = model.getObjectByName(name)
+        if(!node) return null
+        const pivot = new THREE.Group()
+        pivot.rotation.order = 'YXZ'
+        pivot.position.copy(node.position)
+        node.parent.add(pivot)
+        pivot.add(node)
+        node.position.set(0, 0, 0)
+        return { pivot, node, baseY: pivot.position.y, sim: sim.wheels[i] }
+    }).filter(Boolean)
+
+    // Brake lights: small emissive pads at the tail
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0x5a0a0a })
+    for(const side of [-1, 1])
+    {
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.02), tailMat)
+        pad.position.set(side * (bb.max.x - 0.12) * s * 0.85, sim.groundLocalY + (bb.max.y * 0.45) * s, (bb.max.z - bb.min.z) / 2 * s + 0.01 + (bb.max.z + bb.min.z) / 2 * s * 0)
+        root.add(pad)
+    }
+
+    return {
+        root,
+        body: holder,
+        wheels,
+        update(alphaPos, alphaQuat)
+        {
+            root.position.copy(alphaPos)
+            root.quaternion.copy(alphaQuat)
+            for(const wh of wheels)
+            {
+                const w = wh.sim
+                wh.pivot.position.y = wh.baseY + (lenRest - w.len) / s
+                wh.pivot.rotation.y = - w.steer
+                wh.node.rotation.x = w.spin
+            }
+            tailMat.color.setHex(sim.lastBrake > 0.05 ? 0xff2a2a : 0x5a0a0a)
+        }
+    }
+}
+
 export function createCarModel(spec, sim)
+{
+    if(spec.model && assets.car[spec.model]) return createGlbCar(spec, sim, assets.car[spec.model])
+    return createProceduralCar(spec, sim)
+}
+
+function createProceduralCar(spec, sim)
 {
     const st = STYLE[spec.body] || STYLE.hatch
     const L = spec.dims.length, W = spec.dims.width, H = spec.dims.height

@@ -37,7 +37,7 @@ Scores are 0-1000 per challenge (9000 per day): 🥇 850+, 🥈 650+, 🥉 400+.
 
 Seeded from the local date (`src/daily.js`):
 
-* **Car**: one of 7 drivetrain archetypes (FWD hot hatch, RWD roadster with LSD, AWD rally car, open-diff V8 muscle car, 2-tonne diesel 4×4 pickup, dual-motor EV, mid-engine twin-turbo supercar with downforce). It never repeats two days running.
+* **Car**: one of 7 drivetrain archetypes (FWD hot hatch, 640 kg open-wheel F4 with wings, AWD rally car, open-diff V8 muscle car, 2-tonne diesel 4×4 pickup, dual-motor EV, mid-engine twin-turbo supercar with downforce). It never repeats two days running.
 * **Tyres** (eco / street / sport / semi-slick, each with dry and wet μ), **weather** (sunny, overcast, drizzle, rain, heatwave) and **time of day** (lighting and sky).
 * **Circuit**: a new closed Catmull-Rom track, 9-13 control points, smoothed to a minimum 16 m radius.
 * **Drift road**: 4-6 alternating arcs of 24-42 m radius.
@@ -54,7 +54,8 @@ The car is a single Rapier rigid body (the sprung mass). Everything else is a cu
 * **Engine**: torque curves per engine, **turbo lag** and boost, rev limiter, engine braking, rotational inertia reflected through the gearbox (×ratio²). EVs have a constant-torque / constant-power motor and regenerative braking.
 * **Driveline**: clutch slip at launch, gearbox ratios plus final drive, shift time (torque interruption), automatic shift logic or manual (Q/E), and **open / limited-slip / locked differentials** plus an AWD centre split and viscous coupling.
 * **Brakes**: torque with front/rear bias, **ABS** (releases past ~14 % slip), handbrake on the rear axle, and a transbrake for drag launches.
-* **Steering**: speed-sensitive lock, **Ackermann geometry**, optional self-aligning assist (models the tyres' self-aligning torque with a light grip on the wheel).
+* **Steering**: speed-sensitive lock, **Ackermann geometry**, and an assist (on by default) that does two things. A slip-angle limiter caps the steer angle at the bicycle-model optimum δ = atan(L·a<sub>max</sub>/v²) + α<sub>opt</sub>, so full keyboard input means peak cornering force instead of ploughing, and it opens by the body slip angle to leave room for counter-steer. A self-aligning term models the tyres' self-aligning torque when you let go of the wheel.
+* **Chassis balance**: the anti-roll bars are split to hit a target **roll-stiffness distribution** (front share = front weight share + 8 %), so cars understeer gently at the limit instead of snapping into oversteer.
 * **Aero**: drag ½ρC<sub>d</sub>Av² and front/rear downforce.
 * **Traction control** cuts torque when driven-wheel slip passes the peak.
 
@@ -81,7 +82,10 @@ Gamepads (standard mapping) and touch screens are supported.
 
 ## How it's made
 
-* **Three.js** (WebGL) for rendering. Every model is procedural: cars, trees, ramps, signs (canvas textures), sky dome shader, instanced vegetation and skid marks, and a custom shader particle system for tyre smoke and dust.
+* **3D models**: cars, cones, trees, bushes, rocks and flowers come from [Kenney](https://kenney.nl)'s **Car Kit** and **Nature Kit** (CC0 1.0 public domain; licence in `public/models/LICENSE-Kenney.txt`). They are re-shaded with toon materials, the vegetation is instanced with a wind-sway shader, and each car's four wheel nodes are driven by the physics (steering, spin, suspension travel).
+* **Look**: cel-shaded (toon) materials, a warm palette, a high diagonal follow camera (V rotates it), and 120k instanced grass blades that wrap around the camera, sway in the wind, part around the car and stop at road edges (a mask drawn from the track layout).
+
+* **Three.js** (WebGL) for rendering. Ramps, signs (canvas textures), sky dome, skid marks and a custom shader particle system for tyre smoke and dust are procedural.
 * **Rapier** (`@dimforge/rapier3d-compat`, WASM) for rigid bodies, collisions (cones, parked cars, ramps, walls, trees) and ray casts.
 * **Web Audio** synthesis: the engine note follows the firing frequency (rpm/60 × cylinders/2), with tyre squeal from slip, wind noise from v², turbo whistle and impacts. There are no audio files.
 * **Vite** build, deployed by GitHub Actions to GitHub Pages. No backend: progress, streaks and settings live in `localStorage`.

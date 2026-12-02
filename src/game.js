@@ -6,6 +6,8 @@ import { World } from './world/world.js'
 import { Environment, buildScenery } from './render/environment.js'
 import { createCarModel } from './render/carModel.js'
 import { SkidMarks, Particles, Rain } from './render/effects.js'
+import { Grass } from './render/grass.js'
+import { sharedUniforms } from './render/toon.js'
 import { CameraRig } from './camera.js'
 import { AudioEngine } from './audio.js'
 import { Input } from './input.js'
@@ -88,6 +90,8 @@ export class Game
         })
         this.buildConnectors()
         buildScenery(this.world, this.scene, this.daily.key)
+        const lowEnd = window.matchMedia('(pointer: coarse)').matches
+        this.grass = new Grass(this.scene, this.world, { count: lowEnd ? 45000 : 120000, size: lowEnd ? 55 : 72 })
 
         // ---------- Effects ----------
         this.skids = new SkidMarks(this.scene)
@@ -96,7 +100,7 @@ export class Game
 
         // ---------- Systems ----------
         this.rig = new CameraRig(this.camera)
-        this.rig.mode = s.camera || 'chase'
+        this.rig.mode = s.camera === 'far' ? 'iso' : (s.camera || 'iso')
         this.audio = new AudioEngine()
         this.audio.setEnabled(s.sound)
         this.input = new Input()
@@ -195,7 +199,7 @@ export class Game
             this.storage.save()
             this.hud.toast(this.storage.settings.sound ? 'Sound on' : 'Sound off', 'info')
         })
-        inp.on('orbit', () => { this.rig.orbitTarget = this.rig.orbitTarget === 0 ? Math.PI : 0 })
+        inp.on('orbit', () => { this.rig.orbitTarget = this.rig.mode === 'iso' ? this.rig.orbitTarget + Math.PI / 2 : (this.rig.orbitTarget === 0 ? Math.PI : 0) })
         inp.on('teleport', (n) =>
         {
             if(this.menus.isOpen()) return
@@ -370,6 +374,10 @@ export class Game
             a.pad.userData.beam.visible = dPad > 7
         }
         this.hubMonument.rotation.y += dt * 0.5
+
+        sharedUniforms.uTime.value = this.time
+        sharedUniforms.uCar.value.copy(this.renderPos)
+        this.grass.update(this.rig.mode === 'iso' ? this.rig.look : this.renderPos)
 
         // Camera, lighting, audio, HUD
         this.rig.update(dt, car, this.renderPos, this.renderQuat)
