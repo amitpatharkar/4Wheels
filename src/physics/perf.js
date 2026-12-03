@@ -231,7 +231,7 @@ export function arcadePerfModel(spec, gripMul = 1, surfaceMu = 1, crr = 0.013)
     const params = arcadeParams(spec)
     const grip = Math.max(0.75, Math.min(1.3, spec.tire.mu * gripMul)) * surfaceMu
     const CdA = spec.aero.Cd * spec.aero.area
-    const latG = 1.28 * grip
+    const latG = 1.35 * grip // measured arcade limit ≈ 1.55 g; par leaves room for human lines
     const mu = grip * 0.95
     const engineForce = (v) => ({ F: Math.min(m * params.accel0, params.power * 0.85 / Math.max(1, v)), gear: 0 })
     const latLimit = () => latG * G
