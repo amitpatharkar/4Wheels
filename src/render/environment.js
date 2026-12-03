@@ -124,7 +124,7 @@ function swayMaterial(color, strength)
     return m
 }
 
-function instanced(scene, modelName, items, { sway = 0, shadow = true } = {})
+export function instanced(scene, modelName, items, { sway = 0, shadow = true } = {})
 {
     const src = assets.nature[modelName]
     if(!src || !items.length) return

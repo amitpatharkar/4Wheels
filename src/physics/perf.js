@@ -8,12 +8,14 @@
 //   • Backward pass: braking limited by tyre grip.
 
 import { torqueAt } from '../vehicles.js'
+import { arcadeParams } from './arcade.js'
 
 const G = 9.81
 const RHO = 1.225
 
-export function perfModel(spec, gripMul = 1, surfaceMu = 1, crr = 0.013)
+export function perfModel(spec, gripMul = 1, surfaceMu = 1, crr = 0.013, mode = 'sim')
 {
+    if(mode === 'arcade') return arcadePerfModel(spec, gripMul, surfaceMu, crr)
     const m = spec.mass
     const r = spec.tire.radius
     const L = spec.wheelbase
@@ -219,4 +221,28 @@ export function racingLine(points, halfWidth, { closed = true, iterations = 600 
         }
     }
     return points.map((_, i) => P(i))
+}
+
+// Performance envelope of the arcade driving model (same forces as ArcadeVehicle),
+// so par times stay fair when that model is active.
+export function arcadePerfModel(spec, gripMul = 1, surfaceMu = 1, crr = 0.013)
+{
+    const m = spec.mass
+    const params = arcadeParams(spec)
+    const grip = Math.max(0.75, Math.min(1.3, spec.tire.mu * gripMul)) * surfaceMu
+    const CdA = spec.aero.Cd * spec.aero.area
+    const latG = 1.28 * grip
+    const mu = grip * 0.95
+    const engineForce = (v) => ({ F: Math.min(m * params.accel0, params.power * 0.85 / Math.max(1, v)), gear: 0 })
+    const latLimit = () => latG * G
+    const brakeLimit = (v) => Math.min(1.05, 0.95 * grip) * G + 0.5 * RHO * CdA * v * v / m
+    const cornerSpeed = (kappa) => { const k = Math.abs(kappa); return k < 1e-5 ? 999 : Math.sqrt(latG * G / k) }
+    const accel = (v, aLat = 0, grade = 0) =>
+    {
+        const ratio = Math.min(1, Math.abs(aLat) / latLimit())
+        const F = engineForce(v).F * Math.sqrt(Math.max(0, 1 - ratio * ratio))
+        const sinG = Math.sin(Math.atan(grade)), cosG = Math.cos(Math.atan(grade))
+        return (F - 0.5 * RHO * CdA * v * v - (0.012 + crr) * m * G * cosG - m * G * sinG) / m
+    }
+    return { m, mu, engineForce, tractionLimit: () => Infinity, latLimit, brakeLimit, cornerSpeed, accel }
 }

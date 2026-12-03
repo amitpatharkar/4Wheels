@@ -2,13 +2,16 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 // 3D models: Kenney "Car Kit" and "Nature Kit" (CC0 1.0, www.kenney.nl), in public/models.
-export const CAR_MODELS = ['hatchback-sports', 'sedan-sports', 'race', 'race-future', 'sedan', 'truck', 'suv-luxury', 'cone']
+export const CAR_MODELS = ['hatchback-sports', 'sedan-sports', 'race', 'race-future', 'sedan', 'truck', 'suv-luxury', 'cone', 'box', 'debris-tire']
 export const NATURE_MODELS = [
     'tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'tree_simple',
     'tree_pineRoundA', 'tree_pineRoundC', 'tree_pineTallA',
     'plant_bushLarge', 'plant_bushDetailed', 'plant_bush',
     'rock_largeA', 'rock_largeC', 'rock_largeE', 'rock_smallA', 'rock_smallC',
-    'flower_redA', 'flower_yellowA', 'flower_purpleA'
+    'flower_redA', 'flower_yellowA', 'flower_purpleA',
+    'fence_simple', 'fence_planks', 'log', 'log_large', 'log_stack', 'stump_round', 'stump_roundDetailed', 'stump_old',
+    'mushroom_redGroup', 'mushroom_tanGroup', 'campfire_logs', 'campfire_stones', 'tent_detailedOpen', 'tent_smallClosed',
+    'lily_large', 'lily_small', 'crop_pumpkin', 'pot_large'
 ]
 
 export const assets = { car: {}, nature: {} }

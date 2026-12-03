@@ -143,6 +143,13 @@ export class Menus
             {
                 const s = g.storage.settings
                 const key = data.key
+                if(key === 'drive')
+                {
+                    s.drive = s.drive === 'sim' ? 'arcade' : 'sim'
+                    g.storage.save()
+                    location.reload()
+                    return
+                }
                 if(key === 'steerAssist') s.steerAssist = s.steerAssist > 0 ? 0 : 0.6
                 else if(key === 'units') s.units = s.units === 'mph' ? 'kmh' : 'mph'
                 else s[key] = !s[key]
@@ -400,7 +407,11 @@ export class Menus
                 <button data-action="hub">🏠 Back to hub</button>
                 <button data-action="intro">📅 Daily card</button>
             </div>
-            <h3>Driver assists</h3>
+            <h3>Driving</h3>
+            <div class="toggles">
+                ${tog('drive', 'Driving model: ' + (s.drive === 'sim' ? 'Simulation' : 'Arcade'), s.drive !== 'sim', s.drive === 'sim' ? 'Real vehicle dynamics: tyre slip, weight transfer, gearbox. Click for Arcade.' : 'Grippy toy-car handling, hop with Space. Click for Simulation (reloads).')}
+            </div>
+            <h3>Driver assists ${s.drive === 'sim' ? '' : '<small class="muted">(Simulation model)</small>'}</h3>
             <div class="toggles">
                 ${tog('abs', 'ABS', s.abs, 'Anti-lock brakes release a wheel past ~14 % slip')}
                 ${tog('tcs', 'Traction control', s.tcs, 'Cuts torque when driven wheels spin')}
@@ -423,7 +434,8 @@ export class Menus
                 <div><kbd>W</kbd><kbd>↑</kbd> Throttle</div>
                 <div><kbd>S</kbd><kbd>↓</kbd> Brake / reverse</div>
                 <div><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd> Steer</div>
-                <div><kbd>Space</kbd> Handbrake / transbrake</div>
+                <div><kbd>Space</kbd> Hop / flip back over (Arcade) · handbrake (Sim)</div>
+                <div><kbd>Shift</kbd> / <kbd>B</kbd> Handbrake: throw it into a drift</div>
                 <div><kbd>Enter</kbd> Start challenge</div>
                 <div><kbd>R</kbd> Restart challenge / reset car</div>
                 <div><kbd>1</kbd>-<kbd>9</kbd> Teleport to a challenge, <kbd>0</kbd> hub</div>

@@ -81,15 +81,20 @@ export class Input
         let throttleT = (k.has('ArrowUp') || k.has('KeyW') || t.gas) ? 1 : 0
         let brakeT = (k.has('ArrowDown') || k.has('KeyS') || t.brake) ? 1 : 0
         let steerT = ((k.has('ArrowRight') || k.has('KeyD') || t.right) ? 1 : 0) - ((k.has('ArrowLeft') || k.has('KeyA') || t.left) ? 1 : 0)
-        let hand = (k.has('Space') || t.hand) ? 1 : 0
-        if(!this.enabled) { throttleT = brakeT = steerT = hand = 0 }
+        let space = k.has('Space') || t.hand
+        let handKey = (k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyB') || k.has('ControlLeft')) ? 1 : 0
+        let hand = (space || handKey) ? 1 : 0
+        if(!this.enabled) { throttleT = brakeT = steerT = hand = handKey = 0; space = false }
+        let steerRaw = steerT
 
         if(pad && this.enabled && (pad.throttle > 0.02 || pad.brake > 0.02 || pad.steer !== 0 || pad.handbrake > 0))
         {
             this.steer = pad.steer
+            steerRaw = pad.steer
             this.throttle = pad.throttle
             this.brake = pad.brake
             hand = Math.max(hand, pad.handbrake)
+            handKey = Math.max(handKey, pad.handbrake)
         }
         else
         {
@@ -103,7 +108,10 @@ export class Input
             throttle: this.throttle,
             brake: this.brake,
             steer: this.steer,
+            steerRaw,
             handbrake: hand,
+            handbrakeKey: handKey,
+            jump: space,
             shiftUp: this.pendingShiftUp,
             shiftDown: this.pendingShiftDown
         }

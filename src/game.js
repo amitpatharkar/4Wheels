@@ -2,11 +2,14 @@ import * as THREE from 'three'
 import { getVehicle, SURFACES } from './vehicles.js'
 import { VehicleSim, GROUP_GROUND } from './physics/vehicle.js'
 import { perfModel } from './physics/perf.js'
+import { ArcadeVehicle } from './physics/arcade.js'
 import { World } from './world/world.js'
 import { Environment, buildScenery } from './render/environment.js'
 import { createCarModel } from './render/carModel.js'
 import { SkidMarks, Particles, Rain } from './render/effects.js'
 import { Grass } from './render/grass.js'
+import { WindStreaks } from './render/wind.js'
+import { buildProps } from './world/props.js'
 import { sharedUniforms } from './render/toon.js'
 import { CameraRig } from './camera.js'
 import { AudioEngine } from './audio.js'
@@ -57,11 +60,13 @@ export class Game
         // ---------- World ----------
         this.environment = new Environment(this.scene, renderer, this.daily)
         this.world = new World(R, this.physics, this.scene)
-        this.perf = perfModel(this.spec, this.daily.gripMul)
+        this.driveModel = this.storage.settings.drive === 'sim' ? 'sim' : 'arcade'
+        this.VehicleClass = this.driveModel === 'arcade' ? ArcadeVehicle : VehicleSim
+        this.perf = perfModel(this.spec, this.daily.gripMul, 1, 0.013, this.driveModel)
         this.buildHub()
 
         // ---------- Car ----------
-        this.car = new VehicleSim(R, this.physics, this.spec, {
+        this.car = new this.VehicleClass(R, this.physics, this.spec, {
             gripMul: this.daily.gripMul,
             surfaceAt: (x, z, collider) => this.world.surfaceAt(x, z, collider)
         })
@@ -90,7 +95,9 @@ export class Game
             return a
         })
         this.buildConnectors()
+        buildProps(this.world, this.scene, this.daily.key, this.activities)
         buildScenery(this.world, this.scene, this.daily.key)
+        this.wind = new WindStreaks(this.scene)
         const lowEnd = window.matchMedia('(pointer: coarse)').matches
         this.grass = new Grass(this.scene, this.world, { count: lowEnd ? 45000 : 120000, size: lowEnd ? 55 : 72 })
 
@@ -377,6 +384,7 @@ export class Game
         this.hubMonument.rotation.y += dt * 0.5
 
         sharedUniforms.uTime.value = this.time
+        this.wind.update(dt, this.time, this.renderPos)
         sharedUniforms.uCar.value.copy(this.renderPos)
         this.grass.update(this.rig.mode === 'iso' ? this.rig.look : this.renderPos)
 

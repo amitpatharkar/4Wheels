@@ -79,7 +79,7 @@ export class DragActivity extends Activity
         w.exclude((this.x0 + endX) / 2, this.z, 0)
         // Par = the real simulation driven flat-out by a robot (TCS on, auto box) + a 0.2 s reaction.
         // A good transbrake launch (pre-spooled turbo, engine at launch rpm) beats it.
-        const ghost = ghostStraight(this.game.RAPIER, this.spec, this.game.daily.gripMul, [this.dist])[this.dist]
+        const ghost = ghostStraight(this.game.RAPIER, this.spec, this.game.daily.gripMul, [this.dist], this.game.VehicleClass)[this.dist]
         this.ideal = ghost ? ghost.time : straightRun(this.game.perf, this.dist).time * 1.06
         this.ghostTrap = ghost ? ghost.speed : null
         this.par = this.ideal + 0.2
@@ -679,7 +679,7 @@ export class JumpActivity extends Activity
 
         // Ideal: max speed at the lip from the run-up, then a ballistic arc
         const runDist = Math.round(this.cfg.runup - Lr * 0.5)
-        const ghost = ghostStraight(this.game.RAPIER, this.spec, this.game.daily.gripMul, [runDist])[runDist]
+        const ghost = ghostStraight(this.game.RAPIER, this.spec, this.game.daily.gripMul, [runDist], this.game.VehicleClass)[runDist]
         const v = ghost ? ghost.speed * Math.sqrt(Math.max(0.5, 1 - 2 * G * h / (ghost.speed * ghost.speed))) : straightRun(this.game.perf, runDist).vMax * 0.95
         const vx = v * Math.cos(th), vy = v * Math.sin(th)
         const h0 = h + 0.4
@@ -818,7 +818,7 @@ export class HillActivity extends Activity
         this.padPos = { x: this.x, z: this.zS + 16 }
 
         const sm = SURFACES[surf]
-        const perf = perfModel(this.spec, this.game.daily.gripMul, sm.mu, sm.crr)
+        const perf = perfModel(this.spec, this.game.daily.gripMul, sm.mu, sm.crr, this.game.driveModel)
         const pts = preparePath([{ x: 0, z: 0, y: 0 }, { x: this.zS - this.zR, z: 0, y: 0 }, { x: this.zS - this.zR + Lh, z: 0, y: H }, { x: this.zS - this.zFinish, z: 0, y: H }], { step: 1 })
         this.ideal = simulatePath(perf, pts, { vStart: 0 }).time
     }

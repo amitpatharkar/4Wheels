@@ -45,7 +45,14 @@ Seeded from the local date (`src/daily.js`):
 
 Want more? **Random practice** (`?seed=anything`, optionally `&car=rally`) or replay a past day with `?date=2026-12-01`.
 
-## The physics (no arcade fakery)
+## Two driving models
+
+* **Arcade (default)**: grippy, playful toy-car handling. The mechanics are ported from Bruno Simon's folio-2025 vehicle (MIT, see `THIRD_PARTY_NOTICES.md`): Rapier's ray-cast vehicle controller, tall soft suspension you can pop with **Space** (and flip back over), constant steering, the car slowing by itself when you lift, and braking automatically when you press the opposite direction. Each car's power, weight, tyres and drag still set its acceleration, top speed and grip, and **Shift / B** is a handbrake that unloads the rear tyres for drifts.
+* **Simulation**: the full vehicle-dynamics model described below. Switch in Pause → Driving.
+
+Par times are always computed for the active model (ghost runs of that model and a matching performance envelope), so scores stay fair in both.
+
+## The physics (Simulation model)
 
 The car is a single Rapier rigid body (the sprung mass). Everything else is a custom vehicle-dynamics model in [`src/physics/vehicle.js`](src/physics/vehicle.js) running at a fixed **120 Hz**:
 
@@ -84,6 +91,7 @@ Gamepads (standard mapping) and touch screens are supported.
 ## How it's made
 
 * **3D models**: cars, cones, trees, bushes, rocks and flowers come from [Kenney](https://kenney.nl)'s **Car Kit** and **Nature Kit** (CC0 1.0 public domain; licence in `public/models/LICENSE-Kenney.txt`). They are re-shaded with toon materials, the vegetation is instanced with a wind-sway shader, and each car's four wheel nodes are driven by the physics (steering, spin, suspension travel).
+* **World dressing**: smashable physics crate pyramids, tyre walls on the outside of the circuit's tight corners, lamp posts with glowing lanterns, campsites (tents, campfires, log stacks), ponds with lily pads, logs, stumps, mushrooms and pumpkins, and wind streaks drifting through the air.
 * **Look**: cel-shaded (toon) materials, a warm palette, a high diagonal follow camera (V rotates it), and 120k instanced grass blades that wrap around the camera, sway in the wind, part around the car and stop at road edges (a mask drawn from the track layout).
 
 * **Three.js** (WebGL) for rendering. Ramps, signs (canvas textures), sky dome, skid marks and a custom shader particle system for tyre smoke and dust are procedural.
